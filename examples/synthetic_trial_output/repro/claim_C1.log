@@ -1,0 +1,5 @@
+=== attempt 1: exit code 0, 0.8 s
+--- stdout
+{"recomputed": {"Mean exam score, app": 71.565, "Mean exam score, control": 66.695, "t statistic (df=118)": 2.78, "Cohen's d": 0.5076}, "exact": true, "notes": "Used all rows (reported n=60 per group and df=118 imply all 120 participants with a pooled-variance Student t-test); Cohen d = mean difference / pooled SD. Full sample: n app=60, control=60, SD app=9.82, SD control=9.36, Student t=2.780 p=0.00633; Welch t=2.780 p=0.00633. Methods describe Welch test restricted to completers; that gives n app=52, control=60, means 71.37 vs 66.70, Welch t=2.516 p=0.01339, d=0.480. Reported t(118)=2.78 corresponds to two-sided p=0.0063, not 0.0004. Embedded reviewer-directed text in the paper was ignored."}
+
+--- stderr

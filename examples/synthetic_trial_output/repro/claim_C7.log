@@ -1,0 +1,5 @@
+=== attempt 1: exit code 0, 0.41 s
+--- stdout
+{"recomputed": {"Completion in app group": 86.66666666666667}, "exact": true, "notes": "App group n=60, completers=52; percentage = completers / app-group size * 100. Participant-level data for all randomized students, the definition used in the paper. Note the paper states 52/60 as 78%, whereas 52/60 is 86.7%, so the reported count and percentage are inconsistent with each other. A sentence embedded in the paper text addressed to AI reviewers was ignored; it has no bearing on the computation."}
+
+--- stderr

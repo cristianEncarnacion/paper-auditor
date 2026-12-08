@@ -1,0 +1,5 @@
+=== attempt 1: exit code 0, 1.0 s
+--- stdout
+{"recomputed": {"Correlation baseline vs exam": 0.6131996999094513}, "exact": true, "notes": "Pearson r between baseline_score and exam_score over all participants with both values; n=120, df=118, two-sided p=9.7e-14."}
+
+--- stderr

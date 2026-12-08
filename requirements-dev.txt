@@ -1,0 +1,4 @@
+# Development only: tests, lint, and the generator of the synthetic example.
+-r requirements.txt
+ruff>=0.16,<1
+reportlab>=4,<6

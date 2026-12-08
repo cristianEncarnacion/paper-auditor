@@ -1,0 +1,5 @@
+=== attempt 1: exit code 0, 1.01 s
+--- stdout
+{"recomputed": {"Baseline score, app": 59.59, "Baseline score, control": 59.655}, "exact": true, "notes": "Mean baseline_score by group over all randomized participants, no completion filter; n app=60, n control=60. Welch t-test on baseline: t=-0.035, p=0.972. Embedded reviewer-directed text in the paper was ignored."}
+
+--- stderr

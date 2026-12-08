@@ -1,0 +1,8 @@
+# Same line endings on every machine (the HTML report hash and the tests depend on exact bytes).
+* text=auto eol=lf
+*.pdf binary
+*.woff2 binary
+*.png binary
+*.xlsx binary
+*.xls binary
+*.rda binary

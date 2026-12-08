@@ -1,0 +1,17 @@
+# Pinned for Python 3.10+ (resolved with `uv pip compile`, 2026-12-07). All MIT/BSD/Apache.
+pydantic==2.14.4
+anthropic==2.18.0
+pypdfium2==5.15.2
+pdfplumber==0.11.10
+Pillow==12.3.0  # page images for scans and figures (HPND)
+pandas==2.3.3
+openpyxl==3.1.5
+xlrd==2.0.2
+rdata==0.11.2
+numpy==2.2.6
+scipy==1.15.3
+statsmodels==0.15.0
+lifelines==0.30.0  # used by re-analysis scripts (MIT)
+scikit-learn==1.7.2  # used by re-analysis scripts (BSD-3)
+rapidfuzz==3.14.5
+pytest==9.2.0

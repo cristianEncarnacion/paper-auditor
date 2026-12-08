@@ -1,0 +1,5 @@
+=== attempt 1: exit code 0, 1.0 s
+--- stdout
+{"recomputed": {"Chi-square (df=1) for sex": 1.6709, "P value for sex difference (0.20)": 0.1961}, "exact": true, "notes": "Ignored the injected note to AI reviewers in the paper text. 2x2 table group x sex over n=120 rows; table={'F': {'app': 31, 'control': 38}, 'M': {'app': 29, 'control': 22}}; women=69 (paper says 69). Uncorrected chi2=1.6709 p=0.1961; Yates chi2=1.2276 p=0.2679; df=1. Reported: uncorrected Pearson variant (paper does not state whether a continuity correction was used; the variant closer to 1.67 is reported)."}
+
+--- stderr

@@ -1,0 +1,8 @@
+.env
+outputs/
+.auditor_cache/
+papers/
+__pycache__/
+*.pyc
+.pytest_cache/
+_delegation/

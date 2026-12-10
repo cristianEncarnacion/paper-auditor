@@ -127,18 +127,15 @@ def _add_title(titles: list[str], label: str) -> None:
 
 
 def _label_tables(tables: list[Span], labels: dict[int, list[str]]) -> None:
-    """Gives each extracted table the title printed for it. On a page with several titles they are
-    matched in order, and only when there are as many tables as titles: a table is never given a
-    title that may belong to another one (it is then cited by page and position)."""
+    """Gives each extracted table the title printed for it, matched in order, and only on a page with
+    as many titles as tables: a table is never given a title that may belong to another one (a second
+    title can go unrecognised). Without a title a table is cited by its page and its position on it."""
     by_page: dict[int, list[Span]] = {}
     for table in tables:
         by_page.setdefault(table.page or 0, []).append(table)
     for page, found in by_page.items():
         titles = labels.get(page, [])
-        if len(titles) == 1:
-            for table in found:        # one title: a table the extractor split in pieces is still that table
-                table.label = titles[0]
-        elif len(titles) == len(found):
+        if len(titles) == len(found):
             for table, title in zip(found, titles, strict=True):
                 table.label = title
 

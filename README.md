@@ -110,7 +110,9 @@ paper folder → ingest → cited data and code (downloaded) → claims
    of the paper are never looked for. The reference list is not searched, a link the paper presents
    as a replication, a commentary or a correction of itself (in its own sentence or in the one
    before it) is listed and never downloaded, and a downloaded file is never treated as a
-   correction notice. A GitHub link that names a tag, branch or commit is read at that version.
+   correction notice. This is a reading of the sentences around the link, not a guarantee; `--no-fetch`
+   runs with the folder alone. A GitHub link that names a tag, branch or commit is read at that
+   version (a branch name with a slash is read up to the slash).
    Only public web addresses are requested, redirections included.
 3. **Claims.** The main claims and every number needed to check them. A claim whose quote is not in
    the paper, or a number that is not in its cited span, is discarded.

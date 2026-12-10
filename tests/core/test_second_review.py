@@ -289,7 +289,7 @@ def test_method_sections_of_other_journals_and_table_labels_on_their_own_line():
     tables = [Span(id=f"paper.pdf#p{page}:T{n}", kind=SpanKind.TABLE, file="paper.pdf", page=page, text="a\tb")
               for page, n in ((3, 1), (3, 2), (4, 1), (4, 2), (5, 1), (5, 2), (5, 3))]
     _label_tables(tables, {3: ["Table 1", "Table 2"], 4: ["Table 3"], 5: ["Table 4", "Table 5"]})
-    assert [t.label for t in tables] == ["Table 1", "Table 2", "Table 3", "Table 3", None, None, None]
+    assert [t.label for t in tables] == ["Table 1", "Table 2", None, None, None, None, None]
 
 
 def test_a_very_large_table_is_previewed_not_loaded(tmp_path, monkeypatch):

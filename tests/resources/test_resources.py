@@ -219,7 +219,7 @@ def test_a_reference_list_that_starts_inside_a_block_is_not_searched():
 
 def test_what_is_cited_as_an_assessment_of_the_paper_is_listed_and_never_downloaded(tmp_path, online):
     text = ("A replication by another team is at https://example.org/replication.csv. "
-            "The correction is at 10.5281/zenodo.12345. Data were deposited at 10.5281/zenodo.424242.")
+            "The correction is at 10.5281/zenodo.12345. Our data were deposited at 10.5281/zenodo.424242.")
     store = EvidenceStore(paper_id="demo", spans=[_span("paper.pdf#p1:L1-L9", text, section="Discussion")])
     listed = {r.name: r for r in gather(store, tmp_path / "paper", tmp_path / "out")}
     assert not listed["https://example.org/replication.csv"].obtained
@@ -234,6 +234,10 @@ def test_what_is_cited_as_an_assessment_of_the_paper_is_listed_and_never_downloa
     listed = {r.name: r for r in gather(store, tmp_path / "paper", tmp_path / "out2")}
     assert REASON_ASSESSMENT in listed["https://example.org/results.csv"].detail
     assert "https://example.org/results.csv" not in online and "https://example.org/trial.csv" in online
+    text = "An independent replication assessed this paper. Replication data are available at https://example.org/r.csv."
+    store = EvidenceStore(paper_id="demo", spans=[_span("paper.pdf#p1:L1-L9", text, section="Discussion")])
+    (only,) = gather(store, tmp_path / "paper", tmp_path / "out3")
+    assert not only.obtained and REASON_ASSESSMENT in only.detail and "https://example.org/r.csv" not in online
 
 
 def test_a_package_that_is_merely_available_is_a_tool_not_the_papers_code():

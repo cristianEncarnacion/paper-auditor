@@ -58,6 +58,7 @@ ASSESSMENT = re.compile(r"replicat\w* (?:by|stud(?:y|ies)|attempts?)|independent
                         r"rebuttal|critique", re.I)
 BACK_REFERENCE = re.compile(r"\b(?:its|their|theirs|they|those|these|that (?:study|team|group|analysis|report))\b",
                             re.I)
+FIRST_PERSON = re.compile(r"\b(?:our|we|this (?:study|paper|work|article|manuscript))\b", re.I)
 # Reasons a cited resource is listed but not downloaded.
 REASON_ASSESSMENT = "cited as an assessment of the paper, not as its data or code: listed, not downloaded"
 REASON_TOO_MANY = "listed only: more resources are cited than are downloaded for one paper"
@@ -152,12 +153,12 @@ def _is_assessment(text: str) -> bool:
 
 
 def _continues_an_assessment(text: str, start: int, sentence: str) -> bool:
-    """The sentence before the link names an assessment and this one goes on about it: it refers back
-    ("Its results are at ...") or says nothing of the paper's own material. "Data were deposited at ..."
-    right after such a sentence starts a new subject and is not affected."""
+    """The sentence before the link names an assessment and this one does not say the material is the
+    authors' own. Right after "An independent replication assessed this paper.", "Replication data are
+    available at ..." is that replication's data; only "Our data are available at ..." starts a new subject."""
     if not _is_assessment(_previous_sentence(text, start)):
         return False
-    return bool(BACK_REFERENCE.search(sentence)) or not OWN_MATERIAL.search(sentence)
+    return bool(BACK_REFERENCE.search(sentence)) or not FIRST_PERSON.search(sentence)
 
 
 def _resource(pattern: Pattern, match: re.Match[str], span: Span) -> Optional[Resource]:

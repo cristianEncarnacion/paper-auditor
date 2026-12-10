@@ -121,26 +121,47 @@ def _tables(path: Path, rel: str, pages_with_tables: set[int]) -> list[Span]:
     return spans
 
 
+def _add_title(titles: list[str], label: str) -> None:
+    if label not in titles:
+        titles.append(label)
+
+
+def _label_tables(tables: list[Span], labels: dict[int, list[str]]) -> None:
+    """Gives each extracted table the title printed for it. On a page with several titles they are
+    matched in order, and only when there are as many tables as titles: a table is never given a
+    title that may belong to another one (it is then cited by page and position)."""
+    by_page: dict[int, list[Span]] = {}
+    for table in tables:
+        by_page.setdefault(table.page or 0, []).append(table)
+    for page, found in by_page.items():
+        titles = labels.get(page, [])
+        if len(titles) == 1:
+            for table in found:        # one title: a table the extractor split in pieces is still that table
+                table.label = titles[0]
+        elif len(titles) == len(found):
+            for table, title in zip(found, titles, strict=True):
+                table.label = title
+
+
 def ingest_pdf(path: Path, rel: str, work_dir: Path) -> tuple[list[Span], list[str]]:
     """Returns (spans, notes). Holds the PDFium lock while reading (pdfium is not thread-safe)."""
     with PDFIUM_LOCK:
         spans, notes, pages_with_tables, table_labels = _read_pdfium(path, rel, work_dir)
     tables = _tables(path, rel, pages_with_tables)
-    for t in tables:
-        t.label = table_labels.get(t.page or 0)
+    _label_tables(tables, table_labels)
     spans.extend(tables)
     if not any(s.kind == SpanKind.TEXT for s in spans):
         notes.append(f"{rel}: no extractable text (image-only PDF); rendered pages for visual reading.")
     return spans, notes
 
 
-def _read_pdfium(path: Path, rel: str, work_dir: Path) -> tuple[list[Span], list[str], set[int], dict[int, str]]:
+def _read_pdfium(path: Path, rel: str, work_dir: Path) -> tuple[list[Span], list[str], set[int], dict[int, list[str]]]:
     notes: list[str] = []
     spans: list[Span] = []
     doc = pdfium.PdfDocument(str(path))
     section: Optional[str] = None
     pages_with_tables: set[int] = set()
-    table_labels: dict[int, str] = {}
+    table_labels: dict[int, list[str]] = {}
     try:
         for index in range(len(doc)):
             page_no = index + 1
@@ -177,7 +198,7 @@ def _read_pdfium(path: Path, rel: str, work_dir: Path) -> tuple[list[Span], list
                                   line_start=i + 1, line_end=i + len(block), text="\n".join(block).strip()))
                 if label.startswith(("Table", "Supplementary Table")):
                     pages_with_tables.add(page_no)
-                    table_labels.setdefault(page_no, label)
+                    _add_title(table_labels.setdefault(page_no, []), label)
             # text spans
             step = LINES_PER_SPAN - LINE_OVERLAP
             for start in range(0, max(len(lines), 1), step):

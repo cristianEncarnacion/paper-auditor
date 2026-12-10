@@ -102,7 +102,7 @@ def test_a_tool_the_authors_used_and_a_reference_are_not_the_papers_material():
     assert not any("Multicore-TSNE" in n or "trial-tools" in n for n in names)
 
 
-def test_cited_data_and_code_are_downloaded_and_become_evidence(tmp_path, online):
+def test_cited_data_and_code_are_downloaded_and_become_evidence(tmp_path, online, monkeypatch):
     store = _store()
     listed = {r.name: r for r in gather(store, tmp_path / "paper", tmp_path / "out")}
     repository, record = listed["github.com/example-lab/app-trial"], listed["Zenodo record 424242"]
@@ -119,6 +119,18 @@ def test_cited_data_and_code_are_downloaded_and_become_evidence(tmp_path, online
     assert row is not None and row.kind == SpanKind.DATA_CELL and "score=71" in row.text
     code = [s for s in store.spans if s.file.endswith("analysis.R")]
     assert code and code[0].kind == SpanKind.CODE
+    # the version of the code the paper points to is the one downloaded, not the latest
+    asked = len(online)
+    found = _found("Our analysis code is available at https://github.com/example-lab/app-trial/tree/v1.2.")
+    resource = found["github.com/example-lab/app-trial"]
+    assert resource.ref == "v1.2" and resource.url.endswith("/app-trial/tree/v1.2")
+    assert _found("Our analysis code is available at github.com/example-lab/app-trial.")[resource.name].ref == ""
+    versioned = {TREE.replace("HEAD", "v1.2"): json.dumps({"tree": [{"path": "old.R", "type": "blob", "size": 9}]}).encode(),
+                 RAW.replace("HEAD", "v1.2") + "old.R": b"x <- 1.2\n"}
+    monkeypatch.setattr(sys.modules[__name__], "ANSWERS", {**ANSWERS, **versioned})
+    fetched, reason = obtain_module.obtain(resource, tmp_path / "fetched", obtain_module.Budget())
+    assert not reason and fetched.files == ["old.R"]
+    assert not any("HEAD" in url for url in online[asked:])
 
 
 def test_nothing_is_downloaded_when_it_is_switched_off(tmp_path):
@@ -215,6 +227,13 @@ def test_what_is_cited_as_an_assessment_of_the_paper_is_listed_and_never_downloa
     assert not listed["Zenodo record 12345"].obtained and REASON_ASSESSMENT in listed["Zenodo record 12345"].detail
     assert listed["Zenodo record 424242"].obtained
     assert not any("replication" in url or "12345" in url for url in online)     # never requested
+    # what the link is can be said in the sentence before it
+    text = ("An independent replication was carried out by another laboratory. Their data are available at "
+            "https://example.org/results.csv. Our own data are available at https://example.org/trial.csv.")
+    store = EvidenceStore(paper_id="demo", spans=[_span("paper.pdf#p1:L1-L9", text, section="Discussion")])
+    listed = {r.name: r for r in gather(store, tmp_path / "paper", tmp_path / "out2")}
+    assert REASON_ASSESSMENT in listed["https://example.org/results.csv"].detail
+    assert "https://example.org/results.csv" not in online and "https://example.org/trial.csv" in online
 
 
 def test_a_package_that_is_merely_available_is_a_tool_not_the_papers_code():

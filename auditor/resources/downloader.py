@@ -76,9 +76,10 @@ WINDOWS_RESERVED = re.compile(r"^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)",
 HTML_START = re.compile(rb"^\s*(?:<!doctype html|<html)", re.I)
 HTML_EXTENSIONS = (".html", ".htm")
 GEO_MATRIX = "https://ftp.ncbi.nlm.nih.gov/geo/series/{stub}nnn/{acc}/matrix/{acc}_series_matrix.txt.gz"
-GITHUB_ARCHIVE = "https://github.com/{0}/{1}/archive/HEAD.zip"
-GITHUB_TREE = "https://api.github.com/repos/{0}/{1}/git/trees/HEAD?recursive=1"
-GITHUB_RAW = "https://raw.githubusercontent.com/{0}/{1}/HEAD/{2}"
+GITHUB_ARCHIVE = "https://github.com/{0}/{1}/archive/{2}.zip"
+GITHUB_TREE = "https://api.github.com/repos/{0}/{1}/git/trees/{2}?recursive=1"
+GITHUB_RAW = "https://raw.githubusercontent.com/{0}/{1}/{2}/{3}"
+GITHUB_LATEST = "HEAD"      # the default branch, when the paper names no tag, branch or commit
 DOWNLOAD_WORKERS = 8
 ZENODO_RECORD = "https://zenodo.org/api/records/{0}"
 ZENODO_FILE = "https://zenodo.org/records/{0}/files/{1}?download=1"
@@ -309,14 +310,16 @@ def _github(resource: Resource, collector: Collector) -> None:
     """File by file from the repository's listing, so its size does not matter; if the listing is not
     available (GitHub limits anonymous requests), the whole archive is tried instead."""
     owner, repository = resource.key
+    version = urllib.parse.quote(resource.ref or GITHUB_LATEST, safe="")   # the version the paper points to
     try:
-        listing = _json(GITHUB_TREE.format(owner, repository))
+        listing = _json(GITHUB_TREE.format(owner, repository, version))
         if not isinstance(listing, dict) or not isinstance(listing.get("tree"), list):
             raise DownloadRefused("the repository listing has no files")
         tree = [e for e in listing["tree"] if isinstance(e, dict)]
     except Exception as exc:
         logger.info("No file listing for %s (%s); trying the archive", resource.name, exc)
-        body = http_get(GITHUB_ARCHIVE.format(owner, repository), min(MAX_RESOURCE_BYTES, collector.budget.bytes_left))
+        body = http_get(GITHUB_ARCHIVE.format(owner, repository, version),
+                        min(MAX_RESOURCE_BYTES, collector.budget.bytes_left))
         collector.save_archive(body, strip_top_folder=True)
         return
     blobs = [e for e in tree if e.get("type") == "blob" and e.get("path") and isinstance(e.get("size"), int)]
@@ -333,7 +336,7 @@ def _github(resource: Resource, collector: Collector) -> None:
         try:
             collector.budget.check()
             path = urllib.parse.quote(str(entry["path"]))
-            return http_get(GITHUB_RAW.format(owner, repository, path), _size_limit(str(entry["path"])))
+            return http_get(GITHUB_RAW.format(owner, repository, version, path), _size_limit(str(entry["path"])))
         except Exception as exc:
             logger.info("Could not download %s of %s: %s", entry["path"], resource.name, exc)
             return exc

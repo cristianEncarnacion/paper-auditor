@@ -30,6 +30,9 @@ HOST_GITHUB, HOST_ZENODO, HOST_FIGSHARE, HOST_OSF, HOST_GEO, HOST_DIRECT = (
 
 CITING_KINDS = frozenset({SpanKind.TEXT, SpanKind.FIGURE_CAPTION, SpanKind.README})
 SKIPPED_SECTION = "References"
+# "github.com/owner/repo/tree/v1.2": the version of the code the paper used, which may not be the latest
+GITHUB_VERSION = r"(?:/(?:tree|blob|commit|releases/tag)/([\w.-]+))?"
+GITHUB_VERSION_URL = "/tree/{0}"
 FOLDER_NOTES = "readme"    # the folder's own notes describe the folder: a link there needs no further context
 # A reference list that starts inside a block: nothing below its heading is the paper's own material.
 REFERENCES_HEADING = re.compile(r"^\s*(?:(?:\d+|[IVXLC]+)\.?\s+)?(?:references(?: and notes)?|bibliography|"
@@ -53,6 +56,8 @@ OWN_MATERIAL = re.compile(r"\b(?:our|this (?:study|paper|work|article|manuscript
 ASSESSMENT = re.compile(r"replicat\w* (?:by|stud(?:y|ies)|attempts?)|independent(?:ly)? replicat|re-?analy[sz]\w* by|"
                         r"comment(?:ary|s)? (?:on|by|to)|errat(?:um|a)\b|corrigend|retract|peer[- ]review|referee|"
                         r"rebuttal|critique", re.I)
+BACK_REFERENCE = re.compile(r"\b(?:its|their|theirs|they|those|these|that (?:study|team|group|analysis|report))\b",
+                            re.I)
 # Reasons a cited resource is listed but not downloaded.
 REASON_ASSESSMENT = "cited as an assessment of the paper, not as its data or code: listed, not downloaded"
 REASON_TOO_MANY = "listed only: more resources are cited than are downloaded for one paper"
@@ -74,7 +79,7 @@ class Pattern:
 
 
 PATTERNS: tuple[Pattern, ...] = (
-    Pattern(re.compile(r"github\.com/\n?([\w.-]+)/\n?([\w.-]+)", re.I), KIND_REPOSITORY, HOST_GITHUB,
+    Pattern(re.compile(r"github\.com/\n?([\w.-]+)/\n?([\w.-]+)" + GITHUB_VERSION, re.I), KIND_REPOSITORY, HOST_GITHUB,
             "github.com/{0}/{1}", "https://github.com/{0}/{1}", needs_context=True),
     Pattern(re.compile(r"(?:gitlab\.com|bitbucket\.org)/([\w.-]+)/([\w.-]+)", re.I), KIND_REPOSITORY, None,
             "{match}", "https://{match}", REASON_UNSUPPORTED, needs_context=True),
@@ -112,6 +117,7 @@ class Resource:
     host: Optional[str]          # which downloader handles it; None when it is only listed
     reason: str = ""
     key: tuple[str, ...] = ()    # identifiers the downloader needs (owner and repository, record id...)
+    ref: str = ""                # the tag, branch or commit of a repository the paper points to, if it names one
 
 
 def _quote(span: Span, start: int, end: int) -> str:
@@ -132,11 +138,34 @@ def _sentence(text: str, start: int, end: int) -> str:
     return text[(before[-1] if before else 0):(after.start() if after else len(text))]
 
 
+def _previous_sentence(text: str, start: int) -> str:
+    """The sentence before the one that holds text[start]: "A replication was run by X. Its data are at <link>."
+    names what the link is in the sentence before it."""
+    breaks = list(SENTENCE_BREAK.finditer(text, 0, start))
+    if not breaks:
+        return ""
+    return text[(breaks[-2].end() if len(breaks) > 1 else 0):breaks[-1].start() + 1]
+
+
+def _is_assessment(text: str) -> bool:
+    return bool(ASSESSMENT.search(text)) or announces_correction(text)
+
+
+def _continues_an_assessment(text: str, start: int, sentence: str) -> bool:
+    """The sentence before the link names an assessment and this one goes on about it: it refers back
+    ("Its results are at ...") or says nothing of the paper's own material. "Data were deposited at ..."
+    right after such a sentence starts a new subject and is not affected."""
+    if not _is_assessment(_previous_sentence(text, start)):
+        return False
+    return bool(BACK_REFERENCE.search(sentence)) or not OWN_MATERIAL.search(sentence)
+
+
 def _resource(pattern: Pattern, match: re.Match[str], span: Span) -> Optional[Resource]:
-    groups = tuple(g.rstrip(TRAILING) for g in match.groups())
+    groups = tuple((g or "").rstrip(TRAILING) for g in match.groups())
     whole = match.group(0).rstrip(TRAILING)
+    ref = ""
     if pattern.host == HOST_GITHUB:
-        owner, repo = groups[0], re.sub(r"\.git$", "", groups[1])
+        owner, repo, ref = groups[0], re.sub(r"\.git$", "", groups[1]), groups[2]
         if owner.lower() in GITHUB_NOT_REPOSITORIES or not repo:
             return None
         groups = (owner, repo)
@@ -147,11 +176,12 @@ def _resource(pattern: Pattern, match: re.Match[str], span: Span) -> Optional[Re
     if len(quote) < MIN_QUOTE_CHARS:      # too short to be cited as evidence of where the paper names it
         return None
     host, reason = pattern.host, pattern.reason
-    if host is not None and (ASSESSMENT.search(sentence) or announces_correction(sentence)):
+    if host is not None and (_is_assessment(sentence) or _continues_an_assessment(span.text, match.start(), sentence)):
         host, reason = None, REASON_ASSESSMENT
-    return Resource(name=pattern.name.format(*groups, match=whole), kind=pattern.kind,
-                    url=pattern.url.format(*groups, match=whole), citation=Citation(span_id=span.id, quote=quote),
-                    host=host, reason=reason, key=groups or (whole,))
+    url = pattern.url.format(*groups, match=whole) + (GITHUB_VERSION_URL.format(ref) if ref else "")
+    return Resource(name=pattern.name.format(*groups, match=whole), kind=pattern.kind, url=url,
+                    citation=Citation(span_id=span.id, quote=quote), host=host, reason=reason,
+                    key=groups or (whole,), ref=ref)
 
 
 def _folder_notes(span: Span) -> bool:
@@ -183,6 +213,9 @@ def identify(store: EvidenceStore) -> list[Resource]:
         for pattern in PATTERNS:
             for match in pattern.regex.finditer(text):
                 resource = _resource(pattern, match, span)
-                if resource and resource.name.lower() not in found:
-                    found[resource.name.lower()] = resource
+                if resource is None:
+                    continue
+                known = found.get(resource.name.lower())
+                if known is None or (resource.ref and not known.ref and known.host == resource.host):
+                    found[resource.name.lower()] = resource     # the mention that names a version is the precise one
     return list(found.values())

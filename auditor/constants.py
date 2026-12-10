@@ -35,3 +35,8 @@ STAGE_VERDICTS = "verdicts"
 STAGE_SYNTHESIS = "gaps, questions and recommendation"
 PIPELINE_STAGES = (STAGE_INGEST, STAGE_TRANSCRIBE, STAGE_RESOURCES, STAGE_CLAIMS, STAGE_ANALYSIS, STAGE_VERDICTS,
                    STAGE_SYNTHESIS)
+
+# A re-analysis script, the file that keeps what it printed, and the id fragment of that output
+SCRIPT_SUFFIX = ".py"
+SCRIPT_LOG_SUFFIX = ".log"
+SCRIPT_OUTPUT = "OUT"

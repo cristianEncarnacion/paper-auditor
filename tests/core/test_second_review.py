@@ -21,7 +21,7 @@ from auditor.constants import LABEL_TRANSCRIBED
 from auditor.evidence import correction_files
 from auditor.ingest import build_evidence, pick_main_document
 from auditor.ingest import data as data_module
-from auditor.ingest.pdf import _caption_label, _heading
+from auditor.ingest.pdf import _caption_label, _heading, _label_tables
 from auditor.llm import ENV_API_KEY, ENV_MAX_CALLS, LLM, TIER_FAST, TIER_STRONG, FakeLLM, cost_usd
 from auditor.models import (
     Citation,
@@ -241,6 +241,11 @@ def test_a_figure_reading_and_a_transcription_are_labelled_as_such(tmp_path):
     shown = _cite(index, Citation(span_id=reading.id, quote="the Ovary bar is at about 98%"))
     assert "“" not in shown and shown.endswith("the Ovary bar is at about 98%")
     assert "“Typed text" in _cite(index, Citation(span_id=scan.id, quote="Typed text"))
+    # what a script printed is cited where it is kept: the link opens the log, not the script
+    output = Span(id="repro/claim_C1.py#OUT", kind=SpanKind.COMPUTED, file="repro/claim_C1.py", text='{"mean": 71.565}')
+    index = CitationIndex(store=_store(output), paper_dir=None, out_dir=tmp_path)
+    index.add(Citation(span_id=output.id, quote='"mean": 71.565'))
+    assert index.views[0].href == "repro/claim_C1.log"
 
 
 # ------------------------------------------------------------------ the re-analysis sees the paper
@@ -280,6 +285,11 @@ def test_the_number_is_quoted_with_whole_words_around_it():
 def test_method_sections_of_other_journals_and_table_labels_on_their_own_line():
     assert _heading("STAR Methods") == _heading("Experimental Procedures") == _heading("Statistical analysis") == "Methods"
     assert _caption_label("Table 1") == "Table 1" and _caption_label("Table 1 shows the baseline data") is None
+    # two tables on one page keep their own titles; when titles and tables cannot be paired, none is guessed
+    tables = [Span(id=f"paper.pdf#p{page}:T{n}", kind=SpanKind.TABLE, file="paper.pdf", page=page, text="a\tb")
+              for page, n in ((3, 1), (3, 2), (4, 1), (4, 2), (5, 1), (5, 2), (5, 3))]
+    _label_tables(tables, {3: ["Table 1", "Table 2"], 4: ["Table 3"], 5: ["Table 4", "Table 5"]})
+    assert [t.label for t in tables] == ["Table 1", "Table 2", "Table 3", "Table 3", None, None, None]
 
 
 def test_a_very_large_table_is_previewed_not_loaded(tmp_path, monkeypatch):

@@ -19,7 +19,15 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import quote as url_quote
 
-from auditor.constants import FETCHED_SUBDIR, LABEL_TRANSCRIBED, PDF_SUFFIX, PIPELINE_STAGES
+from auditor.constants import (
+    FETCHED_SUBDIR,
+    LABEL_TRANSCRIBED,
+    PDF_SUFFIX,
+    PIPELINE_STAGES,
+    SCRIPT_LOG_SUFFIX,
+    SCRIPT_OUTPUT,
+    SCRIPT_SUFFIX,
+)
 from auditor.models import Citation, Dossier, EvidenceStore, Span, SpanKind, Verdict
 
 logger = logging.getLogger(__name__)
@@ -237,10 +245,13 @@ class CitationIndex:
         if page is None:
             m = _PDF_LINES.match(fragment) or _PDF_TABLE.match(fragment) or _PDF_FIG.match(fragment)
             page = int(m.group(1)) if m else None
+        target = span.file if span else file
+        if fragment == SCRIPT_OUTPUT and target.endswith(SCRIPT_SUFFIX):
+            # what a script printed is kept in its log: the link opens the file that holds the quoted text
+            target = target[:-len(SCRIPT_SUFFIX)] + SCRIPT_LOG_SUFFIX
         view = CitationView(span_id=citation.span_id, label=citation_label(citation.span_id, span),
                             quote=citation.quote, page=page,
-                            href=file_href(span.file if span else file, page, self.paper_dir,
-                                           self.out_dir, computed),
+                            href=file_href(target, page, self.paper_dir, self.out_dir, computed),
                             kind=span.kind.value if span else "missing", span_found=span is not None)
         if span:
             where = locate_quote(span.text, citation.quote)

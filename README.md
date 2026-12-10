@@ -108,9 +108,10 @@ paper folder → ingest → cited data and code (downloaded) → claims
    dossier, obtained or not, with the place where the paper cites it and the reason when it was
    not obtained. No article page is requested and nothing is searched: other people's assessments
    of the paper are never looked for. The reference list is not searched, a link the paper presents
-   as a replication, a commentary or a correction of itself is listed and never downloaded, and a
-   downloaded file is never treated as a correction notice. Only public web addresses are
-   requested, redirections included.
+   as a replication, a commentary or a correction of itself (in its own sentence or in the one
+   before it) is listed and never downloaded, and a downloaded file is never treated as a
+   correction notice. A GitHub link that names a tag, branch or commit is read at that version.
+   Only public web addresses are requested, redirections included.
 3. **Claims.** The main claims and every number needed to check them. A claim whose quote is not in
    the paper, or a number that is not in its cited span, is discarded.
 4. **Statistical checks.** No model, no cost: p values recomputed from test statistics, confidence

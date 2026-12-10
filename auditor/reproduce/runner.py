@@ -25,7 +25,7 @@ from typing import Any, Optional
 from auditor.checks.base import cite
 from auditor.checks.constants import NUM
 from auditor.checks.parse import to_number
-from auditor.constants import FETCHED_SUBDIR
+from auditor.constants import FETCHED_SUBDIR, SCRIPT_LOG_SUFFIX, SCRIPT_OUTPUT
 from auditor.evidence import put_spans
 from auditor.llm import TIER_CODE, TIER_PLAN, LLMProtocol
 from auditor.models import Citation, Claim, ClaimType, EvidenceStore, Finding, ReproAttempt, Span, SpanKind, Verdict
@@ -57,8 +57,8 @@ SCRIPT_MAX_TOKENS = 6000
 PLAN_MAX_TOKENS = 1500
 REPRO_DIR = "repro"
 SCRIPT_NAME = "claim_{claim_id}.py"
-LOG_SUFFIX = ".log"
-OUT_FRAGMENT = "OUT"
+LOG_SUFFIX = SCRIPT_LOG_SUFFIX
+OUT_FRAGMENT = SCRIPT_OUTPUT
 SOURCE = "repro"
 ERROR_TAIL_CHARS = 3000
 JSON_VALUE = r"\s*:\s*[^,}\]]+"   # the scalar after a JSON key
